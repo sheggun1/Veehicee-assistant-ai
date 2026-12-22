@@ -28,6 +28,7 @@ class TaskExecutionActivity : Activity() {
                         prefs.edit()
                             .putString("pending_whatsapp_task", taskId)
                             .putString("pending_whatsapp_message", message)
+                            .putLong("pending_whatsapp_at", System.currentTimeMillis())
                             .apply()
                     }
                     val uri = Uri.parse("https://wa.me/${phone.replace("+", "")}?text=${Uri.encode(message)}")
