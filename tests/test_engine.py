@@ -1,9 +1,14 @@
+import importlib.util
 import json
-import os
+import pathlib
 import tempfile
 import unittest
 
-from android.app.src.main.python import engine
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+ENGINE_PATH = ROOT / "android" / "app" / "src" / "main" / "python" / "engine.py"
+SPEC = importlib.util.spec_from_file_location("veehicee_engine", ENGINE_PATH)
+engine = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(engine)
 
 
 class EngineTests(unittest.TestCase):
