@@ -1,0 +1,175 @@
+package com.veehicee.ai
+
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Bundle
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Send
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.chaquo.python.Python
+import com.chaquo.python.android.AndroidPlatform
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+
+private val Navy = Color(0xFF101B2D)
+private val SurfaceDark = Color(0xFF19263A)
+
+class MainActivity : ComponentActivity() {
+    private var speechRecognizer: SpeechRecognizer? = null
+    private var onSpeechResult: ((String) -> Unit)? = null
+    private val audioPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) startVoiceCapture()
+    }
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (!Python.isStarted()) Python.start(AndroidPlatform(this))
+        System.setProperty("VEEHICEE_DATA_DIR", filesDir.absolutePath)
+        setContent {
+            MaterialTheme(colorScheme = darkColorScheme(primary = Color(0xFF60A5FA), background = Navy, surface = SurfaceDark)) {
+                AssistantScreen(onListen = { callback ->
+                    onSpeechResult = callback
+                    if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) startVoiceCapture()
+                    else audioPermission.launch(Manifest.permission.RECORD_AUDIO)
+                })
+            }
+        }
+    }
+    private fun startVoiceCapture() {
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+            onSpeechResult?.invoke("Speech recognition is unavailable on this device."); return
+        }
+        speechRecognizer?.destroy()
+        speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this).also { recognizer ->
+            recognizer.setRecognitionListener(object : RecognitionListener {
+                override fun onReadyForSpeech(params: Bundle?) {}
+                override fun onBeginningOfSpeech() {}
+                override fun onRmsChanged(rmsdB: Float) {}
+                override fun onBufferReceived(buffer: ByteArray?) {}
+                override fun onEndOfSpeech() {}
+                override fun onError(error: Int) { onSpeechResult?.invoke("Voice recognition failed. Please try again.") }
+                override fun onResults(results: Bundle?) {
+                    val spoken = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
+                    if (spoken != null) onSpeechResult?.invoke(spoken)
+                }
+                override fun onPartialResults(partialResults: Bundle?) {}
+                override fun onEvent(eventType: Int, params: Bundle?) {}
+            })
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-NG")
+                putExtra(RecognizerIntent.EXTRA_PROMPT, "Tell VEEHICEE AI what to do")
+            }
+            recognizer.startListening(intent)
+        }
+    }
+    override fun onDestroy() {
+        speechRecognizer?.destroy()
+        super.onDestroy()
+    }
+}
+
+@Composable
+private fun AssistantScreen(onListen: (((String) -> Unit) -> Unit)) {
+    var command by remember { mutableStateOf("") }
+    var feedback by remember { mutableStateOf("Your personal phone assistant is ready.") }
+    var tasks by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
+    var busy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    suspend fun refreshTasks() {
+        tasks = withContext(Dispatchers.IO) {
+            val raw = Python.getInstance().getModule("engine").callAttr("list_tasks").toString()
+            val array = JSONArray(raw)
+            (0 until array.length()).map { array.getJSONObject(it) }
+        }
+    }
+    suspend fun submitCommand(text: String) {
+        if (text.isBlank() || busy) return
+        busy = true
+        try {
+            val raw = withContext(Dispatchers.IO) {
+                Python.getInstance().getModule("engine").callAttr("interpret_command", text).toString()
+            }
+            feedback = JSONObject(raw).optString("message", "Command processed.")
+            command = ""
+            refreshTasks()
+        } catch (error: Exception) {
+            feedback = "Could not process command: " + (error.localizedMessage ?: "unknown error")
+        } finally { busy = false }
+    }
+    Column(Modifier.fillMaxSize().background(Navy).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("VEEHICEE AI", color = Color.White, fontSize = 25.sp)
+                Text("YOUR PERSONAL PHONE ASSISTANT", color = Color(0xFF9FB2CC), fontSize = 10.sp, letterSpacing = 1.5.sp)
+            }
+            Surface(color = Color(0xFF123D34), shape = RoundedCornerShape(50)) {
+                Text("● READY", color = Color(0xFF6EE7B7), modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp), fontSize = 11.sp)
+            }
+        }
+        Card(colors = CardDefaults.cardColors(containerColor = SurfaceDark), shape = RoundedCornerShape(22.dp)) {
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("What would you like me to do?", color = Color.White, fontSize = 18.sp)
+                OutlinedTextField(value = command, onValueChange = { command = it }, modifier = Modifier.fillMaxWidth(),
+                    placeholder = { Text("e.g. Remind me at 2 AM to message my treasurer") }, minLines = 2, maxLines = 4)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Button(onClick = { onListen { spoken -> command = spoken } }, modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF33445D))) {
+                        Icon(Icons.Default.Mic, contentDescription = "Speak")
+                        Spacer(Modifier.width(7.dp)); Text("Speak")
+                    }
+                    Button(onClick = { scope.launch { submitCommand(command) } }, enabled = command.isNotBlank() && !busy,
+                        modifier = Modifier.weight(1f)) {
+                        Icon(Icons.Default.Send, contentDescription = "Submit")
+                        Spacer(Modifier.width(7.dp)); Text(if (busy) "Saving..." else "Save task")
+                    }
+                }
+                Text(feedback, color = Color(0xFF9FB2CC), fontSize = 12.sp)
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("YOUR TASKS", color = Color.White, fontSize = 14.sp, letterSpacing = 1.sp)
+            Spacer(Modifier.weight(1f))
+            Text(tasks.size.toString() + " saved", color = Color(0xFF9FB2CC), fontSize = 12.sp)
+        }
+        if (tasks.isEmpty()) {
+            Text("No tasks yet. Try typing or speaking a command above.", color = Color(0xFF9FB2CC), fontSize = 13.sp)
+        } else {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                items(tasks, key = { it.optString("id") }) { task ->
+                    Card(colors = CardDefaults.cardColors(containerColor = SurfaceDark)) {
+                        Column(Modifier.fillMaxWidth().padding(13.dp)) {
+                            Text(task.optString("instruction"), color = Color.White)
+                            Spacer(Modifier.height(5.dp))
+                            Text(task.optString("action") + " • " + task.optString("status") + " • " +
+                                task.optString("scheduled_at", "No time detected"), color = Color(0xFF9FB2CC), fontSize = 10.sp)
+                        }
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.weight(1f))
+        Text("STAGE 1 • LOCAL COMMANDS & TASK DRAFTS • v0.1.0", color = Color(0xFF71839B), fontSize = 9.sp)
+    }
+}
