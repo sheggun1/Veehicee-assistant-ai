@@ -45,7 +45,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (!Python.isStarted()) Python.start(AndroidPlatform(this))
-        System.setProperty("VEEHICEE_DATA_DIR", filesDir.absolutePath)
+        Python.getInstance().getModule("engine").callAttr("set_data_dir", filesDir.absolutePath)
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(primary = Color(0xFF60A5FA), background = Navy, surface = SurfaceDark)) {
                 AssistantScreen(onListen = { callback ->
