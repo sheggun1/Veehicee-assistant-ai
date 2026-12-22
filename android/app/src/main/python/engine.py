@@ -1,4 +1,4 @@
-"""VEEHICEE AI Stage 1 local command engine."""
+"""VEEHICEE AI local-first command and task engine."""
 import json, os, re, sqlite3, uuid
 from datetime import datetime, timedelta
 
@@ -25,45 +25,74 @@ def _connect():
 
 def _parse_time(text):
     match = re.search(r'\b(?:at\s*)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b', text, re.I)
-    if not match: return None
+    if not match:
+        return None
     hour, minute = int(match.group(1)), int(match.group(2) or 0)
     meridiem = match.group(3).lower()
-    if hour < 1 or hour > 12 or minute > 59: return None
+    if hour < 1 or hour > 12 or minute > 59:
+        return None
     hour = hour % 12 + (12 if meridiem == "pm" else 0)
     now = datetime.now().astimezone()
     scheduled = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
-    if scheduled <= now: scheduled += timedelta(days=1)
+    if scheduled <= now:
+        scheduled += timedelta(days=1)
     return scheduled.isoformat(timespec="minutes")
 
 def interpret_command(instruction):
     raw = (instruction or "").strip()
     lower = raw.lower()
-    if not raw: return json.dumps({"ok": False, "message": "Please type or speak a task."})
-    action, payload = "reminder", {"description": raw}
+    if not raw:
+        return json.dumps({"ok": False, "message": "Please type or speak a task."})
+    action = "reminder"
+    payload = {"description": raw}
     if "whatsapp" in lower or "message" in lower:
         action = "whatsapp_message_draft"
-        payload["note"] = "Stage 1 saves this as a draft only; it does not send messages."
+        payload["note"] = "A WhatsApp chat will open at the scheduled time. Sending remains controlled by the user."
+        phone = re.search(r'(?:\+?\d[\d\s()-]{7,}\d)', raw)
+        if phone:
+            payload["phone"] = re.sub(r'[^\d+]', '', phone.group(0))
+        quoted = re.search(r'["“](.+?)["”]', raw)
+        if quoted:
+            payload["message"] = quoted.group(1)
     elif any(word in lower for word in ("instagram", "post", "gallery", ".jpg", ".jpeg")):
         action = "media_post_draft"
-        payload["note"] = "Stage 1 saves this as a draft only; it does not publish or share media."
-    elif "open " in lower:
+        payload["note"] = "A selected image can be handed to Instagram. Final publishing remains in Instagram."
+        filename = re.search(r'([\w .-]+\.jpe?g)', raw, re.I)
+        if filename:
+            payload["filename"] = filename.group(1).strip()
+    elif lower.startswith("open "):
         action = "open_app_request"
-        payload["note"] = "App launching will be implemented in a later stage."
     scheduled_at = _parse_time(lower)
-    if scheduled_at: payload["scheduled_at"] = scheduled_at
+    if scheduled_at:
+        payload["scheduled_at"] = scheduled_at
     task_id = str(uuid.uuid4())
     created = datetime.now().astimezone().isoformat(timespec="seconds")
     with _connect() as conn:
         conn.execute("INSERT INTO tasks VALUES(?,?,?,?,?,?,?)",
-            (task_id, raw, action, json.dumps(payload), scheduled_at, "draft", created))
-    return json.dumps({"ok": True, "task": {"id": task_id, "instruction": raw,
-        "action": action, "scheduled_at": scheduled_at, "status": "draft"},
-        "message": "Saved locally as a draft. Stage 1 does not execute actions in other apps."})
+            (task_id, raw, action, json.dumps(payload), scheduled_at, "scheduled" if scheduled_at else "draft", created))
+    return json.dumps({
+        "ok": True,
+        "task": {"id": task_id, "instruction": raw, "action": action,
+                 "scheduled_at": scheduled_at, "status": "scheduled" if scheduled_at else "draft"},
+        "message": "Task saved locally." if not scheduled_at else "Task saved and its alarm has been requested."
+    })
 
 def list_tasks():
     with _connect() as conn:
         rows = conn.execute("SELECT id,instruction,action,scheduled_at,status,created_at FROM tasks ORDER BY created_at DESC").fetchall()
     return json.dumps([dict(row) for row in rows])
+
+def get_task(task_id):
+    with _connect() as conn:
+        row = conn.execute("SELECT * FROM tasks WHERE id=?", (task_id,)).fetchone()
+    return json.dumps({"ok": bool(row), "task": dict(row) if row else {}})
+
+def mark_task(task_id, status):
+    if status not in ("scheduled", "due", "completed", "cancelled", "failed"):
+        return json.dumps({"ok": False})
+    with _connect() as conn:
+        cur = conn.execute("UPDATE tasks SET status=? WHERE id=?", (status, task_id))
+    return json.dumps({"ok": cur.rowcount > 0})
 
 def delete_task(task_id):
     with _connect() as conn:
@@ -71,4 +100,4 @@ def delete_task(task_id):
     return json.dumps({"ok": cur.rowcount > 0})
 
 def health():
-    return json.dumps({"name": "VEEHICEE AI", "version": "0.1.0", "engine": "python", "ready": True})
+    return json.dumps({"name": "VEEHICEE AI", "version": "0.2.0", "engine": "python", "ready": True})
