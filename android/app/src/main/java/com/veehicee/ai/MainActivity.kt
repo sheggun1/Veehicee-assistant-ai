@@ -3,6 +3,7 @@ package com.veehicee.ai
 import android.Manifest
 import android.content.Intent
 import android.os.Build
+import android.provider.Settings
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.speech.RecognitionListener
@@ -186,6 +187,18 @@ private fun AssistantScreen(onListen: (((String) -> Unit) -> Unit)) {
                         autoSendWhatsApp = it
                         context.getSharedPreferences("settings", 0).edit().putBoolean("auto_send_whatsapp", it).apply()
                     })
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = {
+                        context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                    }, modifier = Modifier.weight(1f)) { Text("Enable app control") }
+                    OutlinedButton(onClick = {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                            val settingsIntent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                                android.net.Uri.parse("package:${context.packageName}"))
+                            context.startActivity(settingsIntent)
+                        }
+                    }, modifier = Modifier.weight(1f)) { Text("Precise alarms") }
                 }
             }
         }
