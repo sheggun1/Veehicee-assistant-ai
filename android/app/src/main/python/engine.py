@@ -87,6 +87,11 @@ def get_task(task_id):
         row = conn.execute("SELECT * FROM tasks WHERE id=?", (task_id,)).fetchone()
     return json.dumps({"ok": bool(row), "task": dict(row) if row else {}})
 
+def list_scheduled_tasks():
+    with _connect() as conn:
+        rows = conn.execute("SELECT id, scheduled_at FROM tasks WHERE status IN ('scheduled','due') AND scheduled_at IS NOT NULL").fetchall()
+    return json.dumps([dict(row) for row in rows])
+
 def mark_task(task_id, status):
     if status not in ("scheduled", "due", "completed", "cancelled", "failed"):
         return json.dumps({"ok": False})
