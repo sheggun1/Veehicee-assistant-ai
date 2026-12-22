@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">VEEHICEE AI</string>
+    <string name="accessibility_service_description">Allows VEEHICEE AI to assist with app workflows you configure. It does not read unrelated screen content.</string>
+</resources>
