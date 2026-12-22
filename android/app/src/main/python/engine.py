@@ -57,7 +57,7 @@ def interpret_command(instruction):
     elif any(word in lower for word in ("instagram", "post", "gallery", ".jpg", ".jpeg")):
         action = "media_post_draft"
         payload["note"] = "A selected image can be handed to Instagram. Final publishing remains in Instagram."
-        filename = re.search(r'([\w .-]+\.jpe?g)', raw, re.I)
+        filename = re.search(r'(?:^|\\s)([\\w.-]+\\.jpe?g)', raw, re.I)
         if filename:
             payload["filename"] = filename.group(1).strip()
     elif lower.startswith("open "):
