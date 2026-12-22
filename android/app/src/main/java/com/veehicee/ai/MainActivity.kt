@@ -2,6 +2,7 @@ package com.veehicee.ai
 
 import android.Manifest
 import android.content.Intent
+import android.os.Build
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.speech.RecognitionListener
@@ -23,6 +24,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.chaquo.python.Python
@@ -32,6 +34,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import java.time.OffsetDateTime
 
 private val Navy = Color(0xFF101B2D)
 private val SurfaceDark = Color(0xFF19263A)
@@ -92,6 +95,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun AssistantScreen(onListen: (((String) -> Unit) -> Unit)) {
+    val context = LocalContext.current
     var command by remember { mutableStateOf("") }
     var feedback by remember { mutableStateOf("Your personal phone assistant is ready.") }
     var tasks by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
@@ -111,7 +115,16 @@ private fun AssistantScreen(onListen: (((String) -> Unit) -> Unit)) {
             val raw = withContext(Dispatchers.IO) {
                 Python.getInstance().getModule("engine").callAttr("interpret_command", text).toString()
             }
-            feedback = JSONObject(raw).optString("message", "Command processed.")
+            val parsed = JSONObject(raw)
+            feedback = parsed.optString("message", "Command processed.")
+            val task = parsed.optJSONObject("task")
+            val scheduledAt = task?.optString("scheduled_at").orEmpty()
+            if (task != null && scheduledAt.isNotBlank() && scheduledAt != "null") {
+                val trigger = OffsetDateTime.parse(scheduledAt).toInstant().toEpochMilli()
+                val exact = TaskScheduler.schedule(context, task.optString("id"), trigger)
+                feedback = if (exact) "Saved. The scheduled task alarm is set."
+                    else "Saved. An inexact alarm is set; allow Alarms & reminders for better timing."
+            }
             command = ""
             refreshTasks()
         } catch (error: Exception) {
