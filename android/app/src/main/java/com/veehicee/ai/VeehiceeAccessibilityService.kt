@@ -35,6 +35,7 @@ class VeehiceeAccessibilityService : AccessibilityService() {
         // Clear before click so repeated accessibility events cannot send twice.
         clearPending(prefs)
         val clicked = sendButton.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+        sendButton.recycle()
         if (clicked) {
             runCatching {
                 if (!Python.isStarted()) Python.start(AndroidPlatform(this))
@@ -55,7 +56,7 @@ class VeehiceeAccessibilityService : AccessibilityService() {
 
     private fun containsText(node: AccessibilityNodeInfo, expected: String): Boolean {
         val own = node.text?.toString().orEmpty()
-        if (own.contains(expected, ignoreCase = false)) return true
+        if (node.isEditable && own.contains(expected, ignoreCase = false)) return true
         for (i in 0 until node.childCount) {
             val child = node.getChild(i) ?: continue
             val found = containsText(child, expected)
