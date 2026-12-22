@@ -46,10 +46,16 @@ class MainActivity : ComponentActivity() {
         if (granted) startVoiceCapture()
     }
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    private val galleryPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.READ_MEDIA_IMAGES) != PackageManager.PERMISSION_GRANTED) {
+            galleryPermission.launch(Manifest.permission.READ_MEDIA_IMAGES)
+        } else if (Build.VERSION.SDK_INT < 33 && checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+            galleryPermission.launch(Manifest.permission.READ_EXTERNAL_STORAGE)
         }
         if (!Python.isStarted()) Python.start(AndroidPlatform(this))
         Python.getInstance().getModule("engine").callAttr("set_data_dir", filesDir.absolutePath)
@@ -104,6 +110,9 @@ private fun AssistantScreen(onListen: (((String) -> Unit) -> Unit)) {
     var feedback by remember { mutableStateOf("Your personal phone assistant is ready.") }
     var tasks by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var busy by remember { mutableStateOf(false) }
+    var galleryQuery by remember { mutableStateOf("") }
+    var galleryResults by remember { mutableStateOf<List<GalleryImage>>(emptyList()) }
+    var autoSendWhatsApp by remember { mutableStateOf(context.getSharedPreferences("settings", 0).getBoolean("auto_send_whatsapp", false)) }
     val scope = rememberCoroutineScope()
     suspend fun refreshTasks() {
         tasks = withContext(Dispatchers.IO) {
@@ -165,6 +174,48 @@ private fun AssistantScreen(onListen: (((String) -> Unit) -> Unit)) {
                 Text(feedback, color = Color(0xFF9FB2CC), fontSize = 12.sp)
             }
         }
+        Card(colors = CardDefaults.cardColors(containerColor = SurfaceDark), shape = RoundedCornerShape(18.dp)) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("WHATSAPP AUTOMATION", color = Color.White, fontSize = 13.sp)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Allow scheduled messages to send automatically", color = Color.White, fontSize = 12.sp)
+                        Text("When enabled, VEEHICEE AI will attempt to tap Send for a scheduled message it opened. Keep this off if you want to review each message.", color = Color(0xFF9FB2CC), fontSize = 10.sp)
+                    }
+                    Switch(checked = autoSendWhatsApp, onCheckedChange = {
+                        autoSendWhatsApp = it
+                        context.getSharedPreferences("settings", 0).edit().putBoolean("auto_send_whatsapp", it).apply()
+                    })
+                }
+            }
+        }
+        Card(colors = CardDefaults.cardColors(containerColor = SurfaceDark), shape = RoundedCornerShape(18.dp)) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("GALLERY SEARCH", color = Color.White, fontSize = 13.sp)
+                OutlinedTextField(value = galleryQuery, onValueChange = { galleryQuery = it }, modifier = Modifier.fillMaxWidth(),
+                    placeholder = { Text("Search filename, e.g. gdudj.jpeg") }, singleLine = true)
+                Button(onClick = {
+                    scope.launch {
+                        galleryResults = withContext(Dispatchers.IO) { GallerySearch.find(context, galleryQuery) }
+                    }
+                }, enabled = galleryQuery.isNotBlank()) { Text("Search Gallery") }
+                galleryResults.forEach { item ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(item.name, color = Color.White, modifier = Modifier.weight(1f), fontSize = 12.sp)
+                        TextButton(onClick = {
+                            val share = Intent(Intent.ACTION_SEND).apply {
+                                type = "image/*"
+                                putExtra(Intent.EXTRA_STREAM, android.net.Uri.parse(item.uri))
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                setPackage("com.instagram.android")
+                            }
+                            runCatching { context.startActivity(share) }
+                                .onFailure { feedback = "Instagram is not installed or could not accept this image." }
+                        }) { Text("Share to Instagram") }
+                    }
+                }
+            }
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("YOUR TASKS", color = Color.White, fontSize = 14.sp, letterSpacing = 1.sp)
             Spacer(Modifier.weight(1f))
@@ -187,6 +238,6 @@ private fun AssistantScreen(onListen: (((String) -> Unit) -> Unit)) {
             }
         }
         Spacer(Modifier.weight(1f))
-        Text("STAGE 1 • LOCAL COMMANDS & TASK DRAFTS • v0.1.0", color = Color(0xFF71839B), fontSize = 9.sp)
+        Text("STAGE 2 • TASK SCHEDULING & APP HANDOFF • v0.2.0", color = Color(0xFF71839B), fontSize = 9.sp)
     }
 }
