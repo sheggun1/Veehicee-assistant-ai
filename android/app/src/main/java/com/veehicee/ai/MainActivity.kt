@@ -186,6 +186,7 @@ private fun AssistantScreen(onListen: (((String) -> Unit) -> Unit)) {
                     Switch(checked = autoSendWhatsApp, onCheckedChange = {
                         autoSendWhatsApp = it
                         context.getSharedPreferences("settings", 0).edit().putBoolean("auto_send_whatsapp", it).apply()
+                        if (!it) context.getSharedPreferences("settings", 0).edit().remove("pending_whatsapp_task").remove("pending_whatsapp_message").remove("pending_whatsapp_at").apply()
                     })
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
