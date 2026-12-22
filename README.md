@@ -1,23 +1,34 @@
 # VEEHICEE AI
 
-Personal Android automation assistant with voice and text commands, local task scheduling, and a hybrid Python + Android architecture.
+Personal Android assistant with voice and text commands, a Python command engine, local task storage, Android alarms, Gallery search, and app handoff workflows.
 
-## Stage 1 status
-This commit establishes the Android application shell, Python command engine, local SQLite task persistence, and build workflow. Cross-app Accessibility automation, exact-alarm scheduling, WhatsApp, Instagram, and online AI adapters are planned for later stages and are not yet enabled.
-
-## Architecture
-- Android app: Kotlin, Jetpack Compose, Android SDK
-- Python engine: Chaquopy bridge for command parsing and task planning
-- Persistence: SQLite via Android Room in later milestones; Stage 1 uses a simple Python SQLite task store in the app-private files directory
-- Voice: Android SpeechRecognizer and TextToSpeech
-- Scheduling: Android WorkManager foundation in a later milestone
-- AI: hybrid design; local deterministic command handling first, optional online model adapter later
+## Current implementation (v0.2.0)
+- Kotlin + Jetpack Compose Android app.
+- Embedded Python 3.11 via Chaquopy.
+- Voice input using Android SpeechRecognizer.
+- Natural-language local task classification and SQLite persistence.
+- AM/PM scheduling using Android AlarmManager, with inexact fallback when exact-alarm access is not granted.
+- Alarm restoration after device reboot.
+- Notification handoff to WhatsApp or Instagram.
+- Gallery filename search using MediaStore.
+- Instagram image share handoff.
+- Optional one-shot WhatsApp send through Android Accessibility Service, off by default.
+- GitHub Actions workflow for debug APK builds and Python tests.
 
 ## Build
-Open the `android/` directory in Android Studio with JDK 17 and Android SDK installed. Allow Gradle sync, then run the `app` configuration on an Android device or emulator (min SDK 26).
+Open the `android/` directory in Android Studio with JDK 17 and Android SDK Platform 35 installed. Sync Gradle and run the `app` configuration on a device or emulator. The project targets Android 8.0+ and includes ARM64 support for modern phones.
 
-## Current limitations
-Stage 1 does not yet control other apps or send messages/posts. It stores task drafts locally and interprets a small set of commands. Android permissions and user-visible safeguards will be added before cross-app actions are implemented.
+The GitHub Actions workflow is at `.github/workflows/android-build.yml`. A successful run publishes the debug APK as an artifact.
 
-## Security
-Never commit API keys, passwords, personal messages, or private media. Online AI providers must be configured explicitly in a future stage; no provider key is required for Stage 1.
+## Example commands
+- `At 2 AM send WhatsApp message to +2348012345678 "Good morning"`
+- `At 3 PM find gdudj.jpeg and share to Instagram`
+
+## Important limitations
+- The alarm notification must be tapped before Android opens the target app. Android background-launch restrictions prevent a reliable promise of fully unattended app launching.
+- WhatsApp automatic send is experimental, optional, and depends on Accessibility permission and the current WhatsApp UI.
+- Instagram share opens the Instagram workflow; final publishing remains in Instagram.
+- The hybrid AI provider adapter is not connected yet. Stage 2 uses the local Python planner and requires no API key.
+- This version is a development build, not a Play Store release.
+
+See [Android setup](docs/ANDROID_SETUP.md), [security](docs/SECURITY.md), and [roadmap](docs/ROADMAP.md).
