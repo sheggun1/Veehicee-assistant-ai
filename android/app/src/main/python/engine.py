@@ -2,8 +2,14 @@
 import json, os, re, sqlite3, uuid
 from datetime import datetime, timedelta
 
+DATA_DIR = None
+
+def set_data_dir(path):
+    global DATA_DIR
+    DATA_DIR = path
+
 def _db_path():
-    base = os.environ.get("VEEHICEE_DATA_DIR", ".")
+    base = DATA_DIR or os.environ.get("VEEHICEE_DATA_DIR", ".")
     os.makedirs(base, exist_ok=True)
     return os.path.join(base, "veehicee_tasks.db")
 
