@@ -39,9 +39,11 @@ class TaskExecutionActivity : Activity() {
             }
             "media_post_draft" -> {
                 val requestedName = payload.optString("filename")
-                val mediaUri = payload.optString("media_uri").ifBlank {
-                    if (requestedName.isNotBlank()) GallerySearch.find(this, requestedName, 5).firstOrNull()?.uri.orEmpty() else ""
-                }
+                val mediaUri = runCatching {
+                    payload.optString("media_uri").ifBlank {
+                        if (requestedName.isNotBlank()) GallerySearch.find(this, requestedName, 5).firstOrNull()?.uri.orEmpty() else ""
+                    }
+                }.getOrDefault("")
                 if (mediaUri.isNotBlank()) {
                     val share = Intent(Intent.ACTION_SEND).apply {
                         type = "image/*"
