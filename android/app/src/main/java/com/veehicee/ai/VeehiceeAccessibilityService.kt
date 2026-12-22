@@ -67,7 +67,7 @@ class VeehiceeAccessibilityService : AccessibilityService() {
     }
 
     private fun findSendButton(node: AccessibilityNodeInfo): AccessibilityNodeInfo? {
-        val label = (node.text?.toString() ?: node.contentDescription?.toString()).orEmpty()
+        val label = node.text?.toString().orEmpty().ifBlank { node.contentDescription?.toString().orEmpty() }
         if (label.equals("Send", ignoreCase = true) && node.isClickable) return AccessibilityNodeInfo.obtain(node)
         for (i in 0 until node.childCount) {
             val child = node.getChild(i) ?: continue
