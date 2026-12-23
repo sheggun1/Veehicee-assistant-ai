@@ -49,3 +49,18 @@ The repository root contains the installable web app:
 
 ### Publish with GitHub Pages
 The `.github/workflows/pages.yml` workflow deploys the root PWA to GitHub Pages. In repository Settings → Pages, select **GitHub Actions** as the build and deployment source if it is not already selected. After the first successful Pages deployment, open the Pages URL and use Chrome's **Add to Home screen / Install app** option.
+
+
+## Native Android job execution (Stage 3)
+
+The Android app routes immediate commands through `AndroidJobRunner`:
+- Open HTTP/HTTPS links and web searches in the browser.
+- Copy supplied text to the Android clipboard.
+- Save notes locally on the phone.
+- Hand WhatsApp message drafts and Instagram image shares to their respective apps.
+- Scheduled supported jobs are handed off when the user taps the Android task notification.
+- Sensitive payment, purchase, deletion, and public-publishing requests are blocked; no such action is silently carried out.
+
+WhatsApp automatic sending remains opt-in through the in-app switch and Android Accessibility settings. It is experimental and depends on WhatsApp's UI; keep it off if messages should always be reviewed. Instagram publishing remains inside Instagram. Android background execution is subject to OS battery and alarm restrictions.
+
+Build and install the latest Android APK from the repository's GitHub Actions **Android Build** workflow after it completes. This source update is not an installed update.
