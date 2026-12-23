@@ -39,9 +39,13 @@ See [Android setup](docs/ANDROID_SETUP.md), [security](docs/SECURITY.md), and [r
 The repository root contains the installable web app:
 - Offline shell cached by the service worker.
 - Local task storage with edit, completion, and deletion.
-- Basic local command parsing for reminders, relative times, WhatsApp message drafts, and photo/Instagram intents.
+- Local job runner for opening websites, web searches, copying text, and saving notes.
+- WhatsApp and email commands open prepared drafts for the user to review and send; they are not silently sent.
+- Sensitive actions such as payments and public publishing require explicit approval and remain blocked until a secure integration is connected.
+- Gallery and Instagram actions are clearly marked as requiring Android handoff; unsupported actions are never reported as completed.
 - Optional browser notifications while the PWA is open; browsers do not guarantee alarms after the app is closed.
-- Online AI and real WhatsApp/Instagram execution are not connected in the PWA yet.
+- Online conversational AI is not connected in the PWA yet.
+- Scheduled PWA jobs currently produce reminders; the browser cannot guarantee unattended execution while the app is closed. The Android app is the path for deeper phone-level automation.
 
 ### Publish with GitHub Pages
 The `.github/workflows/pages.yml` workflow deploys the root PWA to GitHub Pages. In repository Settings → Pages, select **GitHub Actions** as the build and deployment source if it is not already selected. After the first successful Pages deployment, open the Pages URL and use Chrome's **Add to Home screen / Install app** option.
