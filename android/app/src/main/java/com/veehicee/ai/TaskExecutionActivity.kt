@@ -55,7 +55,13 @@ class TaskExecutionActivity : Activity() {
                         .onFailure { Toast.makeText(this, "Instagram is not installed or could not accept this image.", Toast.LENGTH_LONG).show() }
                 } else Toast.makeText(this, "Image not found. Check the filename and Gallery permission.", Toast.LENGTH_LONG).show()
             }
-            else -> Toast.makeText(this, "Your VEEHICEE AI task is due.", Toast.LENGTH_LONG).show()
+            "open_url", "web_search", "copy_text", "save_note", "sensitive_action" -> {
+                val task = JSONObject().put("id", taskId).put("action", action).put("payload", payload.toString())
+                    .put("instruction", intent.getStringExtra("instruction").orEmpty())
+                val result = AndroidJobRunner.execute(this, task)
+                Toast.makeText(this, result, Toast.LENGTH_LONG).show()
+            }
+            else -> Toast.makeText(this, "Your VEEHICEE AI task is due. This action still needs an execution adapter.", Toast.LENGTH_LONG).show()
         }
         finish()
     }
