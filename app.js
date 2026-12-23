@@ -22,7 +22,7 @@ function parseCommand(raw){
  let action="none",kind="Reminder",payload={};
  if(/\b(pay|payment|transfer money|buy|purchase|delete permanently|publish|post publicly)\b/i.test(text)){action="sensitive";kind="Sensitive action"}
  else if(/\b(whatsapp|send (?:a )?message)\b/i.test(text)){action="whatsapp";kind="WhatsApp message";payload={phone:phone?phone[0].replace(/[\s()-]/g,""):null,message:quoted?quoted[1]:text}}
- else if(/\bemail\b/i.test(text)){action="email";kind="Email";payload={message:quoted?quoted[1]:text}}
+ else if(/\bemail\b/i.test(text)){action="email";kind="Email";payload={message:quoted?quoted[1]:text.replace(/^(?:save\s+a?\s*note|note|write\s+down)\s*/i,"")}}
  else if(/\b(copy)\b/i.test(text)){action="copy";kind="Copy text";payload={message:quoted?quoted[1]:text.replace(/^copy\s*/i,"")}}
  else if(/\b(search (?:the )?(?:web|internet) for|google)\b/i.test(text)){action="search";kind="Web search";payload={query:text.replace(/^.*?\b(?:search (?:the )?(?:web|internet) for|google)\b/i,"").trim()}}
  else if(/\b(open|visit)\s+(https?:\/\/|www\.)/i.test(text)){action="open_url";kind="Open website";payload={url:text.match(/(?:https?:\/\/|www\.)[^\s]+/i)[0]}}
