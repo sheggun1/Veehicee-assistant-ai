@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101b2d"><meta name="description" content="VEEHICEE AI personal assistant">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./styles.css">
+<title>VEEHICEE AI</title>
+</head>
+<body>
+<header><div><div class="brand">VEEHICEE <span>AI</span></div><small>YOUR PERSONAL ASSISTANT</small></div><span id="network" class="pill">Checking connection…</span></header>
+<main>
+<section class="hero panel"><p class="eyebrow">PERSONAL ASSISTANT</p><h1>What would you like me to do?</h1><p class="muted">Type a command or use your voice. Tasks are saved on this device, even offline.</p>
+<textarea id="command" rows="3" placeholder='Try: Remind me at 7 PM to call the treasurer'></textarea>
+<div class="actions"><button id="voice" class="secondary">🎙 Speak</button><button id="save">Save task</button></div><p id="feedback" role="status" class="feedback">Ready. Your tasks stay on this device.</p>
+</section>
+<section class="panel"><div class="section-head"><h2>Your tasks</h2><span id="count" class="muted">0 saved</span></div><div id="tasks" class="tasks"><p class="muted">No tasks saved yet.</p></div></section>
+<section class="panel"><h2>What works offline?</h2><ul class="muted"><li>Save and view tasks on this device.</li><li>Interpret basic reminders and scheduled-task instructions.</li><li>Use voice input when your browser provides speech recognition.</li></ul><p class="note">Online AI, reliable background alarms, WhatsApp auto-send and Instagram auto-publishing are not enabled in this PWA yet. Browser notifications work only with permission and may be delayed when the app is closed.</p></section>
+</main><footer>VEEHICEE AI · OFFLINE-FIRST PREVIEW</footer>
+<script src="./app.js" defer></script>
+</body></html>
