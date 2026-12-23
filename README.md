@@ -32,3 +32,16 @@ The GitHub Actions workflow is at `.github/workflows/android-build.yml`. A succe
 - This version is a development build, not a Play Store release.
 
 See [Android setup](docs/ANDROID_SETUP.md), [security](docs/SECURITY.md), and [roadmap](docs/ROADMAP.md).
+
+
+## Offline-first PWA
+
+The repository root contains the installable web app:
+- Offline shell cached by the service worker.
+- Local task storage with edit, completion, and deletion.
+- Basic local command parsing for reminders, relative times, WhatsApp message drafts, and photo/Instagram intents.
+- Optional browser notifications while the PWA is open; browsers do not guarantee alarms after the app is closed.
+- Online AI and real WhatsApp/Instagram execution are not connected in the PWA yet.
+
+### Publish with GitHub Pages
+The `.github/workflows/pages.yml` workflow deploys the root PWA to GitHub Pages. In repository Settings → Pages, select **GitHub Actions** as the build and deployment source if it is not already selected. After the first successful Pages deployment, open the Pages URL and use Chrome's **Add to Home screen / Install app** option.
