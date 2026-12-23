@@ -45,7 +45,24 @@ def interpret_command(instruction):
         return json.dumps({"ok": False, "message": "Please type or speak a task."})
     action = "reminder"
     payload = {"description": raw}
-    if "whatsapp" in lower or "message" in lower:
+    if any(word in lower for word in ("pay ", "payment", "transfer money", "purchase", "buy ", "publish", "post publicly", "delete permanently")):
+        action = "sensitive_action"
+        payload["note"] = "This action requires explicit approval and a supported secure integration."
+    elif re.search(r'\\b(?:search (?:the )?(?:web|internet) for|google)\\b', lower):
+        action = "web_search"
+        query = re.sub(r'^.*?\\b(?:search (?:the )?(?:web|internet) for|google)\\b', '', raw, flags=re.I).strip()
+        payload["query"] = query
+    elif re.search(r'\\b(?:open|visit)\\s+(?:https?://|www\\.)', raw, re.I):
+        action = "open_url"
+        url = re.search(r'(?:https?://|www\\.)[^\\s]+', raw, re.I).group(0).rstrip(".,)")
+        payload["url"] = url
+    elif re.match(r'^copy\\s+', raw, re.I):
+        action = "copy_text"
+        payload["text"] = re.sub(r'^copy\\s+', '', raw, flags=re.I).strip().strip('"“”')
+    elif re.match(r'^(?:save note|note|write down)\\b', raw, re.I):
+        action = "save_note"
+        payload["text"] = re.sub(r'^(?:save note|note|write down)\\s*', '', raw, flags=re.I).strip().strip('"“”')
+    elif "whatsapp" in lower or "message" in lower:
         action = "whatsapp_message_draft"
         payload["note"] = "A WhatsApp chat will open at the scheduled time. Sending remains controlled by the user."
         phone = re.search(r'(?:\+?\d[\d\s()-]{7,}\d)', raw)
@@ -73,7 +90,7 @@ def interpret_command(instruction):
     return json.dumps({
         "ok": True,
         "task": {"id": task_id, "instruction": raw, "action": action,
-                 "scheduled_at": scheduled_at, "status": "scheduled" if scheduled_at else "draft"},
+                 "scheduled_at": scheduled_at, "status": "scheduled" if scheduled_at else "draft", "payload": payload},
         "message": "Task saved locally." if not scheduled_at else "Task saved and its alarm has been requested."
     })
 
