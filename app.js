@@ -2,9 +2,12 @@
 "use strict";
 const $ = id => document.getElementById(id);
 const KEY = "veehicee_pwa_tasks_v3";
-let tasks = readTasks(), filter = "active", installPrompt = null;
+let tasks = readTasks(), notes = readNotes(), filter = "active", installPrompt = null;
 function readTasks(){try{const saved=JSON.parse(localStorage.getItem(KEY)||"null");if(saved)return saved;const old=JSON.parse(localStorage.getItem("veehicee_pwa_tasks_v2")||localStorage.getItem("veehicee_pwa_tasks_v1")||"[]");return old.map(t=>({...t,status:t.completed?"completed":"saved",completed:!!t.completed,notified:false}));}catch{return []}}
 function persist(){localStorage.setItem(KEY,JSON.stringify(tasks));render()}
+function readNotes(){try{const value=JSON.parse(localStorage.getItem("veehicee_notes")||"[]");return Array.isArray(value)?value:[]}catch{return []}}
+function persistNotes(){localStorage.setItem("veehicee_notes",JSON.stringify(notes));renderNotes()}
+function renderNotes(){const host=$("notes");if(!host)return;$("note-count").textContent=notes.length+" note"+(notes.length===1?"":"s");host.innerHTML=notes.length?notes.map(n=>'<article class="saved-note" data-note-id="'+escapeAttr(n.id)+'"><div class="saved-note-body"><p></p><small></small></div><div class="saved-note-actions"><button data-note-action="copy">Copy</button><button data-note-action="delete">Delete</button></div></article>').join(""):'<div class="empty"><span>✦</span><strong>No notes saved yet</strong><small>Say “save note” to keep something here.</small></div>';[...host.querySelectorAll(".saved-note")].forEach(el=>{const n=notes.find(x=>x.id===el.dataset.noteId);if(!n)return;el.querySelector("p").textContent=n.text;el.querySelector("small").textContent=new Date(n.createdAt).toLocaleString()})}
 function say(message){$("feedback").textContent=message}
 function makeId(){return crypto.randomUUID?crypto.randomUUID():Date.now()+"-"+Math.random().toString(16).slice(2)}
 function parseCommand(raw){
@@ -36,7 +39,7 @@ async function runJob(t){
   else if(t.action==="open_url"){let u=t.payload.url;if(u.startsWith("www."))u="https://"+u;window.open(u,"_blank","noopener");t.status="launched";t.result="Website opened in a new tab."}
   else if(t.action==="whatsapp"){if(!t.payload.phone)throw Error("Add the recipient's phone number with country code.");const msg=t.payload.message||"";window.open("https://wa.me/"+t.payload.phone.replace(/^\+/,"")+"?text="+encodeURIComponent(msg),"_blank","noopener");t.status="awaiting_user";t.result="WhatsApp opened with a prepared message. Review it and tap Send in WhatsApp."}
   else if(t.action==="email"){const body=t.payload.message||t.text;window.location.href="mailto:?body="+encodeURIComponent(body);t.status="awaiting_user";t.result="Email composer opened. Review the recipient and message, then send it."}
-  else if(t.action==="note"){const notes=JSON.parse(localStorage.getItem("veehicee_notes")||"[]");notes.unshift({id:makeId(),text:t.payload.message||t.text,createdAt:new Date().toISOString()});localStorage.setItem("veehicee_notes",JSON.stringify(notes));t.status="completed";t.result="Note saved on this device."}
+  else if(t.action==="note"){notes.unshift({id:makeId(),text:t.payload.message||t.text,createdAt:new Date().toISOString()});persistNotes();t.status="completed";t.result="Note saved on this device."}
   else if(t.action==="gallery"||t.action==="instagram"){t.status="needs_android";t.result="This action needs the Android app and phone media/share permissions. It has not been performed."}
   else if(t.action==="none"){t.status="saved";t.result="Saved as a reminder; no external action was requested."}
   else {t.status="unsupported";t.result="This action is not supported on this device yet."}
@@ -51,7 +54,7 @@ function render(){
  const shown=tasks.filter(t=>filter==="all"||(filter==="done"?t.completed:!t.completed));
  $("tasks").innerHTML=shown.length?shown.map(t=>'<article class="task '+(t.completed?'completed':'')+'" data-id="'+escapeAttr(t.id)+'"><button class="task-check '+(t.completed?'done':'')+'" data-action="toggle" aria-label="Complete task">'+(t.completed?'✓':'')+'</button><div class="task-main"><strong></strong><small></small><small class="job-result"></small></div><div class="task-actions"><button data-action="run">Run</button><button data-action="edit">Edit</button><button data-action="delete">Delete</button></div></article>').join(""):'<div class="empty"><span>✦</span><strong>'+(filter==="done"?"No completed tasks yet":"Your task list is clear")+'</strong><small>Give me a job or create a reminder above.</small></div>';
  [...$("tasks").querySelectorAll(".task")].forEach(el=>{const t=tasks.find(x=>x.id===el.dataset.id);el.querySelector("strong").textContent=t.text;el.querySelectorAll("small")[0].textContent=t.kind+" · "+(t.due?new Date(t.due).toLocaleString():"No time set")+" · "+statusText(t);el.querySelector(".job-result").textContent=t.result||"";const run=el.querySelector('[data-action="run"]');run.textContent=t.status==="awaiting_confirmation"?"Approve & run":"Run";});
- document.querySelectorAll(".filter").forEach(b=>b.classList.toggle("active",b.dataset.filter===filter));
+ document.querySelectorAll(".filter").forEach(b=>b.classList.toggle("active",b.dataset.filter===filter));renderNotes();
 }
 function escapeAttr(v){return String(v).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;")}
 $("save").addEventListener("click",async()=>{const raw=$("command").value.trim();if(!raw){say("Enter an instruction first.");$("command").focus();return}try{const p=parseCommand(raw),t={id:makeId(),...p,createdAt:new Date().toISOString(),completed:false,notified:false,status:p.due?"scheduled":"saved",result:""};tasks.unshift(t);$("command").value="";if(!p.due&&p.action!=="none")await runJob(t);else{persist();say(p.due?"Scheduled. The PWA can notify you when it is due, but cannot guarantee background execution while closed.":"Reminder saved on this device.");}}catch(e){say(e.message)}});
@@ -63,6 +66,7 @@ $("tasks").addEventListener("click",async e=>{const b=e.target.closest("button[d
  if(b.dataset.action==="delete")tasks=tasks.filter(x=>x.id!==t.id);
  if(b.dataset.action==="edit"){const updated=prompt("Edit task instruction:",t.text);if(updated===null)return;if(!updated.trim()){say("Task text cannot be empty.");return}t.text=updated.trim();const p=parseCommand(t.text);Object.assign(t,p);t.status=p.due?"scheduled":"saved";t.result="";}
  persist()});
+$("notes").addEventListener("click",async e=>{const b=e.target.closest("button[data-note-action]");if(!b)return;const item=b.closest(".saved-note"),n=notes.find(x=>x.id===item.dataset.noteId);if(!n)return;if(b.dataset.noteAction==="delete"){notes=notes.filter(x=>x.id!==n.id);persistNotes();say("Note deleted.");return}try{if(!navigator.clipboard?.writeText)throw Error("Clipboard access is unavailable. Use HTTPS and allow clipboard access.");await navigator.clipboard.writeText(n.text);say("Note copied to clipboard.")}catch(err){say(err.message||"Could not copy this note.")}});
 $("notify").addEventListener("click",async()=>{if(!("Notification"in window)){say("This browser does not support notifications.");return}const permission=await Notification.requestPermission();say(permission==="granted"?"Notifications enabled. Keep this PWA open for reliable reminder checks.":"Notification permission was not granted.")});
 function checkDue(){if(!("Notification"in window)||Notification.permission!=="granted")return;const now=Date.now();let changed=false;tasks.forEach(t=>{if(!t.completed&&!t.notified&&t.due&&new Date(t.due).getTime()<=now){new Notification("VEEHICEE AI — task due",{body:t.text+" · Open the app to run it.",icon:"./icons/icon.svg"});t.notified=true;if(t.status==="scheduled")t.status="due";changed=true}});if(changed)persist()}
 setInterval(checkDue,15000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkDue()});
