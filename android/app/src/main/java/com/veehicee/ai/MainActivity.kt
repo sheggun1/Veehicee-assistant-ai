@@ -171,7 +171,7 @@ private fun AssistantScreen(onListen: (((String) -> Unit) -> Unit)) {
                     Button(onClick = { scope.launch { submitCommand(command) } }, enabled = command.isNotBlank() && !busy,
                         modifier = Modifier.weight(1f)) {
                         Icon(Icons.Default.Send, contentDescription = "Submit")
-                        Spacer(Modifier.width(7.dp)); Text(if (busy) "Saving..." else "Save task")
+                        Spacer(Modifier.width(7.dp)); Text(if (busy) "Saving..." else "Run / Schedule")
                     }
                 }
                 Text(feedback, color = Color(0xFF9FB2CC), fontSize = 12.sp)
@@ -254,6 +254,6 @@ private fun AssistantScreen(onListen: (((String) -> Unit) -> Unit)) {
             }
         }
         Spacer(Modifier.weight(1f))
-        Text("STAGE 2 • TASK SCHEDULING & APP HANDOFF • v0.2.0", color = Color(0xFF71839B), fontSize = 9.sp)
+        Text("STAGE 3 • NATIVE JOB EXECUTION • v0.3.0", color = Color(0xFF71839B), fontSize = 9.sp)
     }
 }
