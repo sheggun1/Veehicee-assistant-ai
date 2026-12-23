@@ -136,8 +136,10 @@ private fun AssistantScreen(onListen: (((String) -> Unit) -> Unit)) {
             if (task != null && scheduledAt.isNotBlank() && scheduledAt != "null") {
                 val trigger = OffsetDateTime.parse(scheduledAt).toInstant().toEpochMilli()
                 val exact = TaskScheduler.schedule(context, task.optString("id"), trigger)
-                feedback = if (exact) "Saved. The scheduled task alarm is set."
-                    else "Saved. An inexact alarm is set; allow Alarms & reminders for better timing."
+                feedback = if (exact) "Scheduled. Android alarm registered; tap its notification when it becomes due."
+                    else "Scheduled with an inexact alarm. Enable Alarms & reminders for better timing."
+            } else if (task != null) {
+                feedback = withContext(Dispatchers.Main) { AndroidJobRunner.execute(context, task) }
             }
             command = ""
             refreshTasks()
