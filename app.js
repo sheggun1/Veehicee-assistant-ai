@@ -28,10 +28,10 @@ function parseCommand(raw){
  else if(/\b(note|save a note|write down)\b/i.test(text)){action="note";kind="Save note";payload={message:quoted?quoted[1]:text}}
  return {text,kind,action,payload,due:due?due.toISOString():null};
 }
-function runJob(t){
+async function runJob(t){
  if(t.action==="sensitive"){t.status="awaiting_confirmation";t.result="This action needs your explicit approval.";persist();say("Confirmation required before this action.");return}
  try{
-  if(t.action==="copy"){if(!navigator.clipboard?.writeText)throw Error("Clipboard access is unavailable. Use HTTPS and allow clipboard access.");navigator.clipboard.writeText(t.payload.message||"");t.status="completed";t.result="Text copied to clipboard."}
+  if(t.action==="copy"){if(!navigator.clipboard?.writeText)throw Error("Clipboard access is unavailable. Use HTTPS and allow clipboard access.");await navigator.clipboard.writeText(t.payload.message||"");t.status="completed";t.result="Text copied to clipboard."}
   else if(t.action==="search"){const q=t.payload.query;if(!q)throw Error("Tell me what to search for.");window.open("https://www.google.com/search?q="+encodeURIComponent(q),"_blank","noopener");t.status="launched";t.result="Search page opened in your browser."}
   else if(t.action==="open_url"){let u=t.payload.url;if(u.startsWith("www."))u="https://"+u;window.open(u,"_blank","noopener");t.status="launched";t.result="Website opened in a new tab."}
   else if(t.action==="whatsapp"){if(!t.payload.phone)throw Error("Add the recipient's phone number with country code.");const msg=t.payload.message||"";window.open("https://wa.me/"+t.payload.phone.replace(/^\+/,"")+"?text="+encodeURIComponent(msg),"_blank","noopener");t.status="awaiting_user";t.result="WhatsApp opened with a prepared message. Review it and tap Send in WhatsApp."}
@@ -54,11 +54,11 @@ function render(){
  document.querySelectorAll(".filter").forEach(b=>b.classList.toggle("active",b.dataset.filter===filter));
 }
 function escapeAttr(v){return String(v).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;")}
-$("save").addEventListener("click",()=>{const raw=$("command").value.trim();if(!raw){say("Enter an instruction first.");$("command").focus();return}try{const p=parseCommand(raw),t={id:makeId(),...p,createdAt:new Date().toISOString(),completed:false,notified:false,status:p.due?"scheduled":"saved",result:""};tasks.unshift(t);$("command").value="";if(!p.due&&p.action!=="none")runJob(t);else{persist();say(p.due?"Scheduled. The PWA can notify you when it is due, but cannot guarantee background execution while closed.":"Reminder saved on this device.");}}catch(e){say(e.message)}});
+$("save").addEventListener("click",async()=>{const raw=$("command").value.trim();if(!raw){say("Enter an instruction first.");$("command").focus();return}try{const p=parseCommand(raw),t={id:makeId(),...p,createdAt:new Date().toISOString(),completed:false,notified:false,status:p.due?"scheduled":"saved",result:""};tasks.unshift(t);$("command").value="";if(!p.due&&p.action!=="none")await runJob(t);else{persist();say(p.due?"Scheduled. The PWA can notify you when it is due, but cannot guarantee background execution while closed.":"Reminder saved on this device.");}}catch(e){say(e.message)}});
 document.querySelectorAll(".suggestion").forEach(b=>b.addEventListener("click",()=>{$("command").value=b.dataset.prompt;$("command").focus()}));
 document.querySelectorAll(".filter").forEach(b=>b.addEventListener("click",()=>{filter=b.dataset.filter;render()}));
-$("tasks").addEventListener("click",e=>{const b=e.target.closest("button[data-action]");if(!b)return;const el=b.closest(".task"),t=tasks.find(x=>x.id===el.dataset.id);if(!t)return;
- if(b.dataset.action==="run"){if(t.action==="sensitive"){if(!confirm("Do you approve this sensitive action? VEEHICEE AI will still not make a payment or publish content until a secure supported integration is connected."))return;t.status="unsupported";t.result="You approved the request, but no secure payment or publishing integration is connected. Nothing was paid or published.";persist();say(t.result);return}runJob(t);return}
+$("tasks").addEventListener("click",async e=>{const b=e.target.closest("button[data-action]");if(!b)return;const el=b.closest(".task"),t=tasks.find(x=>x.id===el.dataset.id);if(!t)return;
+ if(b.dataset.action==="run"){if(t.action==="sensitive"){if(!confirm("Do you approve this sensitive action? VEEHICEE AI will still not make a payment or publish content until a secure supported integration is connected."))return;t.status="unsupported";t.result="You approved the request, but no secure payment or publishing integration is connected. Nothing was paid or published.";persist();say(t.result);return}await runJob(t);return}
  if(b.dataset.action==="toggle"){t.completed=!t.completed;if(t.completed)t.status="completed";else t.status=t.due?"scheduled":"saved"}
  if(b.dataset.action==="delete")tasks=tasks.filter(x=>x.id!==t.id);
  if(b.dataset.action==="edit"){const updated=prompt("Edit task instruction:",t.text);if(updated===null)return;if(!updated.trim()){say("Task text cannot be empty.");return}t.text=updated.trim();const p=parseCommand(t.text);Object.assign(t,p);t.status=p.due?"scheduled":"saved";t.result="";}
