@@ -39,6 +39,7 @@ See [Android setup](docs/ANDROID_SETUP.md), [security](docs/SECURITY.md), and [r
 The repository root contains the installable web app:
 - Offline shell cached by the service worker.
 - Local task storage with edit, completion, and deletion.
+- A saved-notes workspace with copy and delete controls; notes remain on the current device.
 - Local job runner for opening websites, web searches, copying text, and saving notes.
 - WhatsApp and email commands open prepared drafts for the user to review and send; they are not silently sent.
 - Sensitive actions such as payments and public publishing require explicit approval and remain blocked until a secure integration is connected.
