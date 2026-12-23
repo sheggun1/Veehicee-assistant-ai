@@ -48,20 +48,20 @@ def interpret_command(instruction):
     if any(word in lower for word in ("pay ", "payment", "transfer money", "purchase", "buy ", "publish", "post publicly", "delete permanently")):
         action = "sensitive_action"
         payload["note"] = "This action requires explicit approval and a supported secure integration."
-    elif re.search(r'\\b(?:search (?:the )?(?:web|internet) for|google)\\b', lower):
+    elif re.search(r'\b(?:search (?:the )?(?:web|internet) for|google)\b', lower):
         action = "web_search"
-        query = re.sub(r'^.*?\\b(?:search (?:the )?(?:web|internet) for|google)\\b', '', raw, flags=re.I).strip()
+        query = re.sub(r'^.*?\b(?:search (?:the )?(?:web|internet) for|google)\b', '', raw, flags=re.I).strip()
         payload["query"] = query
-    elif re.search(r'\\b(?:open|visit)\\s+(?:https?://|www\\.)', raw, re.I):
+    elif re.search(r'\b(?:open|visit)\s+(?:https?://|www\\.)', raw, re.I):
         action = "open_url"
-        url = re.search(r'(?:https?://|www\\.)[^\\s]+', raw, re.I).group(0).rstrip(".,)")
+        url = re.search(r'(?:https?://|www\\.)[^\s]+', raw, re.I).group(0).rstrip(".,)")
         payload["url"] = url
-    elif re.match(r'^copy\\s+', raw, re.I):
+    elif re.match(r'^copy\s+', raw, re.I):
         action = "copy_text"
-        payload["text"] = re.sub(r'^copy\\s+', '', raw, flags=re.I).strip().strip('"“”')
-    elif re.match(r'^(?:save note|note|write down)\\b', raw, re.I):
+        payload["text"] = re.sub(r'^copy\s+', '', raw, flags=re.I).strip().strip('"“”')
+    elif re.match(r'^(?:save note|note|write down)\b', raw, re.I):
         action = "save_note"
-        payload["text"] = re.sub(r'^(?:save note|note|write down)\\s*', '', raw, flags=re.I).strip().strip('"“”')
+        payload["text"] = re.sub(r'^(?:save note|note|write down)\s*', '', raw, flags=re.I).strip().strip('"“”')
     elif "whatsapp" in lower or "message" in lower:
         action = "whatsapp_message_draft"
         payload["note"] = "A WhatsApp chat will open at the scheduled time. Sending remains controlled by the user."
