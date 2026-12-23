@@ -52,9 +52,9 @@ def interpret_command(instruction):
         action = "web_search"
         query = re.sub(r'^.*?\b(?:search (?:the )?(?:web|internet) for|google)\b', '', raw, flags=re.I).strip()
         payload["query"] = query
-    elif re.search(r'\b(?:open|visit)\s+(?:https?://|www\\.)', raw, re.I):
+    elif re.search(r'\b(?:open|visit)\s+(?:https?://|www\.)', raw, re.I):
         action = "open_url"
-        url = re.search(r'(?:https?://|www\\.)[^\s]+', raw, re.I).group(0).rstrip(".,)")
+        url = re.search(r'(?:https?://|www\.)[^\s]+', raw, re.I).group(0).rstrip(".,)")
         payload["url"] = url
     elif re.match(r'^copy\s+', raw, re.I):
         action = "copy_text"
