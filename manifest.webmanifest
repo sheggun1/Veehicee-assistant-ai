@@ -1,0 +1,11 @@
+{
+  "name": "VEEHICEE AI Personal Assistant",
+  "short_name": "VEEHICEE AI",
+  "description": "Offline-first personal assistant",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1422",
+  "theme_color": "#101b2d",
+  "icons": []
+}
