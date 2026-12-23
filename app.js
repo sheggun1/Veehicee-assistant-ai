@@ -58,7 +58,7 @@ $("save").addEventListener("click",()=>{const raw=$("command").value.trim();if(!
 document.querySelectorAll(".suggestion").forEach(b=>b.addEventListener("click",()=>{$("command").value=b.dataset.prompt;$("command").focus()}));
 document.querySelectorAll(".filter").forEach(b=>b.addEventListener("click",()=>{filter=b.dataset.filter;render()}));
 $("tasks").addEventListener("click",e=>{const b=e.target.closest("button[data-action]");if(!b)return;const el=b.closest(".task"),t=tasks.find(x=>x.id===el.dataset.id);if(!t)return;
- if(b.dataset.action==="run"){if(t.status==="awaiting_confirmation"&&!confirm("I will only proceed after you approve this action. Continue?"))return;runJob(t);return}
+ if(b.dataset.action==="run"){if(t.action==="sensitive"){if(!confirm("Do you approve this sensitive action? VEEHICEE AI will still not make a payment or publish content until a secure supported integration is connected."))return;t.status="unsupported";t.result="You approved the request, but no secure payment or publishing integration is connected. Nothing was paid or published.";persist();say(t.result);return}runJob(t);return}
  if(b.dataset.action==="toggle"){t.completed=!t.completed;if(t.completed)t.status="completed";else t.status=t.due?"scheduled":"saved"}
  if(b.dataset.action==="delete")tasks=tasks.filter(x=>x.id!==t.id);
  if(b.dataset.action==="edit"){const updated=prompt("Edit task instruction:",t.text);if(updated===null)return;if(!updated.trim()){say("Task text cannot be empty.");return}t.text=updated.trim();const p=parseCommand(t.text);Object.assign(t,p);t.status=p.due?"scheduled":"saved";t.result="";}
