@@ -1,11 +1,12 @@
 {
-  "name": "VEEHICEE AI Personal Assistant",
-  "short_name": "VEEHICEE AI",
-  "description": "Offline-first personal assistant",
-  "start_url": "./",
-  "scope": "./",
-  "display": "standalone",
-  "background_color": "#0b1422",
-  "theme_color": "#101b2d",
-  "icons": []
+  "name":"VEEHICEE AI Personal Assistant",
+  "short_name":"VEEHICEE AI",
+  "description":"Offline-first personal assistant",
+  "start_url":"./",
+  "scope":"./",
+  "display":"standalone",
+  "orientation":"portrait",
+  "background_color":"#0a1220",
+  "theme_color":"#101b2d",
+  "icons":[{"src":"./icons/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
 }
